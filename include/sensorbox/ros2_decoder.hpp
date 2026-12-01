@@ -15,12 +15,15 @@
 #include <string>
 #include <vector>
 
+#include "sensorbox/actuator.hpp"
+#include "sensorbox/contact.hpp"
 #include "sensorbox/imu.hpp"
 #include "sensorbox/measurement.hpp"
 #include "sensorbox/message_decoder.hpp"
 #include "sensorbox/pose.hpp"
 #include "sensorbox/pose_twist.hpp"
 #include "sensorbox/position.hpp"
+#include "sensorbox/wrench.hpp"
 
 namespace sensorbox {
 
@@ -845,8 +848,256 @@ struct ROS2MessagesTypes {
         });
     };
 
+    struct unitree_go {
+        static constexpr auto AudioData = std::to_array<MessageField>({
+                {"uint64", "time_frame"},
+                {"uint8[]", "data"},
+        });
+        static constexpr auto BmsCmd = std::to_array<MessageField>({
+                {"uint8", "off"},
+                {"uint8[3]", "reserve"},
+        });
+        static constexpr auto BmsState = std::to_array<MessageField>({
+                {"uint8", "version_high"},
+                {"uint8", "version_low"},
+                {"uint8", "status"},
+                {"uint8", "soc"},
+                {"int32", "current"},
+                {"uint16", "cycle"},
+                {"int8[2]", "bq_ntc"},
+                {"int8[2]", "mcu_ntc"},
+                {"uint16[15]", "cell_vol"},
+        });
+        static constexpr auto Error = std::to_array<MessageField>({
+                {"uint32", "source"},
+                {"uint32", "state"},
+        });
+        static constexpr auto Go2FrontVideoData = std::to_array<MessageField>({
+                {"uint64", "time_frame"},
+                {"uint8[]", "video720p"},
+                {"uint8[]", "video360p"},
+                {"uint8[]", "video180p"},
+        });
+        static constexpr auto HeightMap = std::to_array<MessageField>({
+                {"float64", "stamp"},
+                {"string", "frame_id"},
+                {"float32", "resolution"},
+                {"uint32", "width"},
+                {"uint32", "height"},
+                {"float32[2]", "origin"},
+                {"float32[]", "data"},
+        });
+        static constexpr auto IMUState = std::to_array<MessageField>({
+                {"float32[4]", "quaternion"},
+                {"float32[3]", "gyroscope"},
+                {"float32[3]", "accelerometer"},
+                {"float32[3]", "rpy"},
+                {"int8", "temperature"},
+        });
+        static constexpr auto InterfaceConfig = std::to_array<MessageField>({
+                {"uint8", "mode"},
+                {"uint8", "value"},
+                {"uint8[2]", "reserve"},
+        });
+        static constexpr auto LidarState = std::to_array<MessageField>({
+                {"float64", "stamp"},
+                {"string", "firmware_version"},
+                {"string", "software_version"},
+                {"string", "sdk_version"},
+                {"float32", "sys_rotation_speed"},
+                {"float32", "com_rotation_speed"},
+                {"uint8", "error_state"},
+                {"float32", "cloud_frequency"},
+                {"float32", "cloud_packet_loss_rate"},
+                {"uint32", "cloud_size"},
+                {"uint32", "cloud_scan_num"},
+                {"float32", "imu_frequency"},
+                {"float32", "imu_packet_loss_rate"},
+                {"float32[3]", "imu_rpy"},
+                {"float64", "serial_recv_stamp"},
+                {"uint32", "serial_buffer_size"},
+                {"uint32", "serial_buffer_read"},
+        });
+        static constexpr auto LowCmd = std::to_array<MessageField>({
+                {"uint8[2]", "head"},
+                {"uint8", "level_flag"},
+                {"uint8", "frame_reserve"},
+                {"uint32[2]", "sn"},
+                {"uint32[2]", "version"},
+                {"uint16", "bandwidth"},
+                {"unitree_go/MotorCmd[20]", "motor_cmd"},
+                {"unitree_go/BmsCmd", "bms_cmd"},
+                {"uint8[40]", "wireless_remote"},
+                {"uint8[12]", "led"},
+                {"uint8[2]", "fan"},
+                {"uint8", "gpio"},
+                {"uint32", "reserve"},
+                {"uint32", "crc"},
+        });
+        static constexpr auto LowState = std::to_array<MessageField>({
+                {"uint8[2]", "head"},
+                {"uint8", "level_flag"},
+                {"uint8", "frame_reserve"},
+                {"uint32[2]", "sn"},
+                {"uint32[2]", "version"},
+                {"uint16", "bandwidth"},
+                {"unitree_go/IMUState", "imu_state"},
+                {"unitree_go/MotorState[20]", "motor_state"},
+                {"unitree_go/BmsState", "bms_state"},
+                {"int16[4]", "foot_force"},
+                {"int16[4]", "foot_force_est"},
+                {"uint32", "tick"},
+                {"uint8[40]", "wireless_remote"},
+                {"uint8", "bit_flag"},
+                {"float32", "adc_reel"},
+                {"int8", "temperature_ntc1"},
+                {"int8", "temperature_ntc2"},
+                {"float32", "power_v"},
+                {"float32", "power_a"},
+                {"uint16[4]", "fan_frequency"},
+                {"uint32", "reserve"},
+                {"uint32", "crc"},
+        });
+        static constexpr auto MotorCmd = std::to_array<MessageField>({
+                {"uint8", "mode"},
+                {"float32", "q"},
+                {"float32", "dq"},
+                {"float32", "tau"},
+                {"float32", "kp"},
+                {"float32", "kd"},
+                {"uint32[3]", "reserve"},
+        });
+        static constexpr auto MotorCmds = std::to_array<MessageField>({
+                {"unitree_go/MotorCmd[]", "cmds"},
+        });
+        static constexpr auto MotorState = std::to_array<MessageField>({
+                {"uint8", "mode"},
+                {"float32", "q"},
+                {"float32", "dq"},
+                {"float32", "ddq"},
+                {"float32", "tau_est"},
+                {"float32", "q_raw"},
+                {"float32", "dq_raw"},
+                {"float32", "ddq_raw"},
+                {"int8", "temperature"},
+                {"uint32", "lost"},
+                {"uint32[2]", "reserve"},
+        });
+        static constexpr auto MotorStates = std::to_array<MessageField>({
+                {"unitree_go/MotorState[]", "states"},
+        });
+        static constexpr auto PathPoint = std::to_array<MessageField>({
+                {"float32", "t_from_start"},
+                {"float32", "x"},
+                {"float32", "y"},
+                {"float32", "yaw"},
+                {"float32", "vx"},
+                {"float32", "vy"},
+                {"float32", "vyaw"},
+        });
+        static constexpr auto Req = std::to_array<MessageField>({
+                {"string", "uuid"},
+                {"string", "body"},
+        });
+        static constexpr auto Res = std::to_array<MessageField>({
+                {"string", "uuid"},
+                {"uint8[]", "data"},
+                {"string", "body"},
+        });
+        static constexpr auto SportModeCmd = std::to_array<MessageField>({
+                {"uint8", "mode"},
+                {"uint8", "gait_type"},
+                {"uint8", "speed_level"},
+                {"float32", "foot_raise_height"},
+                {"float32", "body_height"},
+                {"float32[2]", "position"},
+                {"float32[3]", "euler"},
+                {"float32[2]", "velocity"},
+                {"float32", "yaw_speed"},
+                {"unitree_go/BmsCmd", "bms_cmd"},
+                {"unitree_go/PathPoint[30]", "path_point"},
+        });
+        static constexpr auto SportModeState = std::to_array<MessageField>({
+                {"unitree_go/TimeSpec", "stamp"},
+                {"uint32", "error_code"},
+                {"unitree_go/IMUState", "imu_state"},
+                {"uint8", "mode"},
+                {"float32", "progress"},
+                {"uint8", "gait_type"},
+                {"float32", "foot_raise_height"},
+                {"float32[3]", "position"},
+                {"float32", "body_height"},
+                {"float32[3]", "velocity"},
+                {"float32", "yaw_speed"},
+                {"float32[4]", "range_obstacle"},
+                {"int16[4]", "foot_force"},
+                {"float32[12]", "foot_position_body"},
+                {"float32[12]", "foot_speed_body"},
+        });
+        static constexpr auto TimeSpec = std::to_array<MessageField>({
+                {"int32", "sec"},
+                {"uint32", "nanosec"},
+        });
+        static constexpr auto UwbState = std::to_array<MessageField>({
+                {"uint8[2]", "version"},
+                {"uint8", "channel"},
+                {"uint8", "joy_mode"},
+                {"float32", "orientation_est"},
+                {"float32", "pitch_est"},
+                {"float32", "distance_est"},
+                {"float32", "yaw_est"},
+                {"float32", "tag_roll"},
+                {"float32", "tag_pitch"},
+                {"float32", "tag_yaw"},
+                {"float32", "base_roll"},
+                {"float32", "base_pitch"},
+                {"float32", "base_yaw"},
+                {"float32[2]", "joystick"},
+                {"uint8", "error_state"},
+                {"uint8", "buttons"},
+                {"uint8", "enabled_from_app"},
+        });
+        static constexpr auto UwbSwitch = std::to_array<MessageField>({
+                {"uint8", "enabled"},
+        });
+        static constexpr auto WirelessController = std::to_array<MessageField>({
+                {"float32", "lx"},
+                {"float32", "ly"},
+                {"float32", "rx"},
+                {"float32", "ry"},
+                {"uint16", "keys"},
+        });
+
+        static constexpr auto msg_types = std::to_array<MessageType>({
+                {"unitree_go/AudioData", AudioData},
+                {"unitree_go/BmsCmd", BmsCmd},
+                {"unitree_go/BmsState", BmsState},
+                {"unitree_go/Error", Error},
+                {"unitree_go/Go2FrontVideoData", Go2FrontVideoData},
+                {"unitree_go/HeightMap", HeightMap},
+                {"unitree_go/IMUState", IMUState},
+                {"unitree_go/InterfaceConfig", InterfaceConfig},
+                {"unitree_go/LidarState", LidarState},
+                {"unitree_go/LowCmd", LowCmd},
+                {"unitree_go/LowState", LowState},
+                {"unitree_go/MotorCmd", MotorCmd},
+                {"unitree_go/MotorCmds", MotorCmds},
+                {"unitree_go/MotorState", MotorState},
+                {"unitree_go/MotorStates", MotorStates},
+                {"unitree_go/PathPoint", PathPoint},
+                {"unitree_go/Req", Req},
+                {"unitree_go/Res", Res},
+                {"unitree_go/SportModeCmd", SportModeCmd},
+                {"unitree_go/SportModeState", SportModeState},
+                {"unitree_go/TimeSpec", TimeSpec},
+                {"unitree_go/UwbState", UwbState},
+                {"unitree_go/UwbSwitch", UwbSwitch},
+                {"unitree_go/WirelessController", WirelessController},
+        });
+    };
+
     static constexpr auto msg_types = cppbox::merge(std_msgs::msg_types, geometry_msgs::msg_types, nav_msgs::msg_types,
-            sensor_msgs::msg_types, tf2_msgs::msg_types);
+            sensor_msgs::msg_types, tf2_msgs::msg_types, unitree_go::msg_types);
 
     static constexpr std::string_view starts_with(const std::string_view msg_type) {
         return message_starts_with(msg_types, msg_type);
@@ -877,8 +1128,12 @@ struct ROS2Conversions {
         } else if constexpr (std::same_as<T, Eigen::Isometry3d>) {
             return std::to_array<std::string_view>(
                     {"geometry_msgs/Pose", "geometry_msgs/PoseWithCovariance", "geometry_msgs/Transform"});
+        } else if constexpr (std::same_as<T, std::vector<ActuatorMeasurement>>) {
+            return std::to_array<std::string_view>({"unitree_go/LowState"});
+        } else if constexpr (std::same_as<T, ActuatorMeasurements>) {
+            return std::to_array<std::string_view>({"unitree_go/LowState"});
         } else if constexpr (std::same_as<T, ImuMeasurement<3>>) {
-            return std::to_array<std::string_view>({"sensor_msgs/Imu"});
+            return std::to_array<std::string_view>({"sensor_msgs/Imu", "unitree_go/IMUState", "unitree_go/LowState"});
         } else if constexpr (std::same_as<T, PoseMeasurement<3>>) {
             return std::to_array<std::string_view>({"geometry_msgs/PoseStamped",
                     "geometry_msgs/PoseWithCovarianceStamped", "geometry_msgs/TransformStamped", "nav_msgs/Odometry"});
@@ -896,6 +1151,10 @@ struct ROS2Conversions {
             return std::to_array<std::string_view>({"std_msgs/Header"});
         } else if constexpr (std::same_as<T, TemporalSpatialMeasurement>) {
             return std::to_array<std::string_view>({"std_msgs/Header"});
+        } else if constexpr (std::same_as<T, std::vector<WrenchMeasurement<3>>>) {
+            return std::to_array<std::string_view>({"unitree_go/LowState"});
+        } else if constexpr (std::same_as<T, WrenchMeasurements<3>>) {
+            return std::to_array<std::string_view>({"unitree_go/LowState"});
         } else {
             return std::array<std::string_view, 0>();
         }
@@ -1080,6 +1339,12 @@ public:
 
     void read_to(Eigen::Isometry3d& out);
 
+    void read_to(std::vector<ActuatorMeasurement>& out);
+
+    void read_to(ActuatorMeasurements& out);
+
+    void read_to(ContactClassifications& out);
+
     void read_to(ImuMeasurement<3>& out);
 
     void read_to(PoseMeasurement<3>& out);
@@ -1095,6 +1360,10 @@ public:
     void read_to(TemporalMeasurement& out);
 
     void read_to(TemporalSpatialMeasurement& out);
+
+    void read_to(std::vector<WrenchMeasurement<3>>& out);
+
+    void read_to(WrenchMeasurements<3>& out);
 
 protected:
     explicit ROS2BytesDecoder(const std::byte* bytes_, const std::size_t size_, const std::string& msg_type_,
