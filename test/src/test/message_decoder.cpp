@@ -491,6 +491,17 @@ TEST(ros1_decoder, contacts_to_wrench_measurements_and_contact_classifications) 
     EXPECT_EQ(classifications.num_contacts(), 2);
 }
 
+TEST(ros1_decoder, timestamp_given_is_not_used_by_a_message_with_a_header) {
+    std::vector<std::byte> bytes;
+    append_ros1_test_contacts(bytes);
+    ROS1BytesDecoder decoder{bytes.data(), bytes.size(), "anymal_msgs/Contacts"};
+    const WrenchMeasurements<3> measurements =
+            decoder.decode<WrenchMeasurements<3>>(WrenchMeasurements<3>::Timestamp{std::chrono::seconds{5}});
+    EXPECT_EQ(measurements.timestamp(),
+            WrenchMeasurements<3>::Timestamp{std::chrono::seconds{1700000000} + std::chrono::nanoseconds{250000000}});
+    expect_test_contact_wrenches(measurements.measurements());
+}
+
 TEST(ros1_decoder, is_vector_or_start_recursively_decodable_to) {
     // A tf2_msgs/TFMessage is a vector of geometry_msgs/TransformStamped
     EXPECT_TRUE(

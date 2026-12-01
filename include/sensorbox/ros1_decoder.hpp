@@ -1053,6 +1053,9 @@ public:
     /**
      * @brief Decode all bytes to a T object.
      *
+     * If T is a temporal measurement and the message type has no timestamp (no header), the timestamp of the T object
+     * is the default one. Use `decode(timestamp)` to give it one.
+     *
      * @tparam T
      * @return T
      */
@@ -1060,10 +1063,29 @@ public:
     T decode();
 
     /**
-     * @brief Decode all bytes to a T object.
+     * @brief Decode all bytes to a temporal measurement, with a fallback timestamp for a message type that has none.
+     *
+     * Some message types have no timestamp (no header), so their time is known only to the caller, e.g. as the time at
+     * which the message was received or logged.
+     *  - Message type without a timestamp: the T object and each of the measurements in it have `timestamp`.
+     *  - Message type with a timestamp: `timestamp` is ignored and the timestamp of the message is decoded.
+     *
+     * @tparam T temporal measurement type
+     * @param timestamp fallback timestamp, used only if the message type has none
+     * @return T
+     */
+    template<IsTemporalMeasurement T>
+    T decode(const TemporalMeasurement::Timestamp& timestamp);
+
+    /**
+     * @brief Decode all bytes to an existing T object.
+     *
+     * If T is a temporal measurement and the message type has no timestamp (no header), the timestamp that `out` has
+     * before the call is kept, and each of the measurements in `out` is given it. Otherwise the timestamp of the
+     * message is decoded to `out`.
      *
      * @tparam T
-     * @param out
+     * @param out object to decode to
      */
     template<typename T>
     void decode_to(T& out);
