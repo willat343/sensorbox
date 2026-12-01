@@ -21,6 +21,14 @@ inline T ROS1BytesDecoder::decode() {
     return out;
 }
 
+template<IsTemporalMeasurement T>
+inline T ROS1BytesDecoder::decode(const TemporalMeasurement::Timestamp& timestamp) {
+    T out;
+    out.timestamp() = timestamp;
+    decode_to<T>(out);
+    return out;
+}
+
 template<typename T>
 inline void ROS1BytesDecoder::decode_to(T& out) {
     if (is_directly_decodable_to<T>()) {

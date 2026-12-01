@@ -4,6 +4,7 @@
 
 #include <Eigen/Core>
 #include <Eigen/Geometry>
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -12,7 +13,9 @@
 #include <string_view>
 #include <vector>
 
+#include "sensorbox/actuator.hpp"
 #include "sensorbox/contact.hpp"
+#include "sensorbox/imu.hpp"
 #include "sensorbox/ros1_decoder.hpp"
 #include "sensorbox/ros2_decoder.hpp"
 #include "sensorbox/wrench.hpp"
@@ -151,6 +154,87 @@ void expect_test_contact_wrenches(const std::vector<WrenchMeasurement<3>>& measu
     EXPECT_EQ(measurements[1].child_frame(), "RH_FOOT");
     EXPECT_EQ(*measurements[1].force(), (Eigen::Vector3d{-3.0, 4.0, -5.0}));
     EXPECT_EQ(*measurements[1].torque(), (Eigen::Vector3d{0.5, -0.25, 0.125}));
+}
+
+/**
+ * @brief Append a value or a fixed-size array of values to a message in ROS 2 serialisation (CDR), as its bytes in
+ * little endian, which is this machine's representation, after the padding that aligns it to the size of a value,
+ * relative to the end of the CDR header that the message starts with.
+ *
+ * @param bytes serialised message, starting with its CDR header
+ * @param value value of a fundamental type or std::array of them
+ */
+template<typename T>
+void append_ros2(std::vector<std::byte>& bytes, const T& value) {
+    const std::size_t value_size = [](const auto& v) {
+        if constexpr (requires { v.front(); }) {
+            return sizeof(v.front());
+        } else {
+            return sizeof(v);
+        }
+    }(value);
+    const std::size_t offset = bytes.size() - ROS2MessagesTypes::cdr_header.size();
+    bytes.insert(bytes.end(), ROS2MessagesTypes::fundamental::padding(value_size, offset), std::byte{0});
+    const std::byte* const begin = reinterpret_cast<const std::byte*>(&value);
+    bytes.insert(bytes.end(), begin, begin + sizeof(value));
+}
+
+/**
+ * @brief Get a unitree_go/LowState message in ROS 2 serialisation, which has no header. Motor i has position i + 0.25,
+ * velocity i + 0.5, acceleration i + 0.75 and estimated torque -i - 0.25, the gyroscope reads (1, 2, 3), the
+ * accelerometer (4, 5, 6) and the foot force sensors (10, 20, 30, 40).
+ *
+ * @return std::vector<std::byte> serialised message
+ */
+std::vector<std::byte> test_low_state_bytes() {
+    std::vector<std::byte> bytes{ROS2MessagesTypes::cdr_header.begin(), ROS2MessagesTypes::cdr_header.end()};
+    append_ros2(bytes, std::array<uint8_t, 2>{254, 239});  // head
+    append_ros2(bytes, uint8_t{0});                        // level_flag
+    append_ros2(bytes, uint8_t{0});                        // frame_reserve
+    append_ros2(bytes, std::array<uint32_t, 2>{1, 2});     // sn
+    append_ros2(bytes, std::array<uint32_t, 2>{3, 4});     // version
+    append_ros2(bytes, uint16_t{0});                       // bandwidth
+    // imu_state
+    append_ros2(bytes, std::array<float, 4>{1.0f, 0.0f, 0.0f, 0.0f});  // quaternion
+    append_ros2(bytes, std::array<float, 3>{1.0f, 2.0f, 3.0f});        // gyroscope
+    append_ros2(bytes, std::array<float, 3>{4.0f, 5.0f, 6.0f});        // accelerometer
+    append_ros2(bytes, std::array<float, 3>{0.1f, 0.2f, 0.3f});        // rpy
+    append_ros2(bytes, int8_t{40});                                    // temperature
+    // motor_state
+    for (int i = 0; i < 20; ++i) {
+        append_ros2(bytes, uint8_t{1});                      // mode
+        append_ros2(bytes, static_cast<float>(i) + 0.25f);   // q
+        append_ros2(bytes, static_cast<float>(i) + 0.5f);    // dq
+        append_ros2(bytes, static_cast<float>(i) + 0.75f);   // ddq
+        append_ros2(bytes, -static_cast<float>(i) - 0.25f);  // tau_est
+        append_ros2(bytes, 100.0f);                          // q_raw
+        append_ros2(bytes, 200.0f);                          // dq_raw
+        append_ros2(bytes, 300.0f);                          // ddq_raw
+        append_ros2(bytes, int8_t{30});                      // temperature
+        append_ros2(bytes, uint32_t{0});                     // lost
+        append_ros2(bytes, std::array<uint32_t, 2>{0, 0});   // reserve
+    }
+    // bms_state
+    append_ros2(bytes, std::array<uint8_t, 4>{1, 2, 3, 90});     // version_high, version_low, status, soc
+    append_ros2(bytes, int32_t{-1500});                          // current
+    append_ros2(bytes, uint16_t{12});                            // cycle
+    append_ros2(bytes, std::array<int8_t, 2>{25, 26});           // bq_ntc
+    append_ros2(bytes, std::array<int8_t, 2>{27, 28});           // mcu_ntc
+    append_ros2(bytes, std::array<uint16_t, 15>{});              // cell_vol
+    append_ros2(bytes, std::array<int16_t, 4>{10, 20, 30, 40});  // foot_force
+    append_ros2(bytes, std::array<int16_t, 4>{1, 2, 3, 4});      // foot_force_est
+    append_ros2(bytes, uint32_t{123456});                        // tick
+    append_ros2(bytes, std::array<uint8_t, 40>{});               // wireless_remote
+    append_ros2(bytes, uint8_t{0});                              // bit_flag
+    append_ros2(bytes, 0.0f);                                    // adc_reel
+    append_ros2(bytes, int8_t{31});                              // temperature_ntc1
+    append_ros2(bytes, int8_t{32});                              // temperature_ntc2
+    append_ros2(bytes, 29.5f);                                   // power_v
+    append_ros2(bytes, 1.5f);                                    // power_a
+    append_ros2(bytes, std::array<uint16_t, 4>{});               // fan_frequency
+    append_ros2(bytes, uint32_t{0});                             // reserve
+    append_ros2(bytes, uint32_t{987654});                        // crc
+    return bytes;
 }
 
 TEST(message_decoder, message_is_array_type) {
@@ -491,6 +575,17 @@ TEST(ros1_decoder, contacts_to_wrench_measurements_and_contact_classifications) 
     EXPECT_EQ(classifications.num_contacts(), 2);
 }
 
+TEST(ros1_decoder, timestamp_given_is_not_used_by_a_message_with_a_header) {
+    std::vector<std::byte> bytes;
+    append_ros1_test_contacts(bytes);
+    ROS1BytesDecoder decoder{bytes.data(), bytes.size(), "anymal_msgs/Contacts"};
+    const WrenchMeasurements<3> measurements =
+            decoder.decode<WrenchMeasurements<3>>(WrenchMeasurements<3>::Timestamp{std::chrono::seconds{5}});
+    EXPECT_EQ(measurements.timestamp(),
+            WrenchMeasurements<3>::Timestamp{std::chrono::seconds{1700000000} + std::chrono::nanoseconds{250000000}});
+    expect_test_contact_wrenches(measurements.measurements());
+}
+
 TEST(ros1_decoder, is_vector_or_start_recursively_decodable_to) {
     // A tf2_msgs/TFMessage is a vector of geometry_msgs/TransformStamped
     EXPECT_TRUE(
@@ -514,9 +609,92 @@ TEST(ros2_decoder, is_decodable_to) {
     EXPECT_TRUE((ROS2BytesDecoder::is_decodable_to<PoseTwistMeasurement<3>>("nav_msgs/Odometry")));
     EXPECT_FALSE(
             (ROS2BytesDecoder::is_decodable_to<PoseTwistMeasurement<3>>("geometry_msgs/PoseWithCovarianceStamped")));
-    // The ROS 2 decoder does not support the actuator and contact msg types
-    EXPECT_FALSE(ROS2BytesDecoder::is_decodable<ActuatorMeasurements>());
+    EXPECT_TRUE((ROS2BytesDecoder::is_decodable_to<ActuatorMeasurements>("unitree_go/LowState")));
+    EXPECT_TRUE((ROS2BytesDecoder::is_decodable_to<ImuMeasurement<3>>("unitree_go/LowState")));
+    EXPECT_TRUE((ROS2BytesDecoder::is_decodable_to<WrenchMeasurements<3>>("unitree_go/LowState")));
+    // The ROS 2 decoder does not support the contact msg types
     EXPECT_FALSE(ROS2BytesDecoder::is_decodable<ContactClassifications>());
+}
+
+TEST(ros2_decoder, low_state_to_actuator_measurements) {
+    const std::vector<std::byte> bytes = test_low_state_bytes();
+    // The size of the message as ROS 2 serialises it, with its CDR header and padding
+    EXPECT_EQ(bytes.size(), 1180u);
+    const ActuatorMeasurements::Timestamp timestamp{std::chrono::seconds{1700000000} + std::chrono::nanoseconds{5}};
+    ROS2BytesDecoder decoder{bytes.data(), bytes.size(), "unitree_go/LowState"};
+    const ActuatorMeasurements measurements = decoder.decode<ActuatorMeasurements>(timestamp);
+    EXPECT_TRUE(decoder.is_finished());
+    // The message has no header, so the timestamp is the one given, also for each actuator
+    EXPECT_EQ(measurements.timestamp(), timestamp);
+    // The motors of the legs, in the order of the message
+    const std::vector<std::string> names{"FR_hip_joint", "FR_thigh_joint", "FR_calf_joint", "FL_hip_joint",
+            "FL_thigh_joint", "FL_calf_joint", "RR_hip_joint", "RR_thigh_joint", "RR_calf_joint", "RL_hip_joint",
+            "RL_thigh_joint", "RL_calf_joint"};
+    ASSERT_EQ(measurements.measurements().size(), names.size());
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        const ActuatorMeasurement& measurement = measurements.measurements()[i];
+        EXPECT_EQ(measurement.timestamp(), timestamp);
+        EXPECT_EQ(measurement.name(), names[i]);
+        EXPECT_EQ(measurement.actuator_type(), ActuatorType::QUASI_DIRECT_DRIVE);
+        EXPECT_EQ(measurement.joint_position(), static_cast<double>(i) + 0.25);
+        EXPECT_EQ(measurement.joint_velocity(), static_cast<double>(i) + 0.5);
+        EXPECT_EQ(measurement.joint_acceleration(), static_cast<double>(i) + 0.75);
+        EXPECT_EQ(measurement.joint_torque(), -static_cast<double>(i) - 0.25);
+        EXPECT_FALSE(measurement.current());
+        EXPECT_FALSE(measurement.motor_position());
+        EXPECT_FALSE(measurement.motor_velocity());
+    }
+}
+
+TEST(ros2_decoder, low_state_to_imu_measurement) {
+    const std::vector<std::byte> bytes = test_low_state_bytes();
+    const ImuMeasurement<3>::Timestamp timestamp{std::chrono::seconds{1700000000} + std::chrono::nanoseconds{5}};
+    {
+        ROS2BytesDecoder decoder{bytes.data(), bytes.size(), "unitree_go/LowState"};
+        const ImuMeasurement<3> measurement = decoder.decode<ImuMeasurement<3>>(timestamp);
+        EXPECT_TRUE(decoder.is_finished());
+        EXPECT_EQ(measurement.timestamp(), timestamp);
+        EXPECT_TRUE(measurement.frame().empty());
+        EXPECT_EQ(measurement.angular_velocity(), Eigen::Vector3d(1.0, 2.0, 3.0));
+        EXPECT_EQ(measurement.linear_acceleration(), Eigen::Vector3d(4.0, 5.0, 6.0));
+    }
+    // The timestamp and frame set before decoding are kept
+    {
+        ROS2BytesDecoder decoder{bytes.data(), bytes.size(), "unitree_go/LowState"};
+        ImuMeasurement<3> measurement;
+        measurement.timestamp() = timestamp;
+        measurement.frame() = "imu";
+        decoder.decode_to(measurement);
+        EXPECT_EQ(measurement.timestamp(), timestamp);
+        EXPECT_EQ(measurement.frame(), "imu");
+        EXPECT_EQ(measurement.angular_velocity(), Eigen::Vector3d(1.0, 2.0, 3.0));
+    }
+    // Without a timestamp, the measurement has the default one
+    {
+        ROS2BytesDecoder decoder{bytes.data(), bytes.size(), "unitree_go/LowState"};
+        EXPECT_EQ(decoder.decode<ImuMeasurement<3>>().timestamp(), ImuMeasurement<3>::Timestamp{});
+    }
+}
+
+TEST(ros2_decoder, low_state_to_wrench_measurements) {
+    const std::vector<std::byte> bytes = test_low_state_bytes();
+    const WrenchMeasurements<3>::Timestamp timestamp{std::chrono::seconds{1700000000} + std::chrono::nanoseconds{5}};
+    ROS2BytesDecoder decoder{bytes.data(), bytes.size(), "unitree_go/LowState"};
+    const WrenchMeasurements<3> measurements = decoder.decode<WrenchMeasurements<3>>(timestamp);
+    EXPECT_TRUE(decoder.is_finished());
+    EXPECT_EQ(measurements.timestamp(), timestamp);
+    // The foot force readings, in the order of the message, as forces along z at the feet
+    const std::vector<std::string> feet{"FR_foot", "FL_foot", "RR_foot", "RL_foot"};
+    ASSERT_EQ(measurements.measurements().size(), feet.size());
+    for (std::size_t i = 0; i < feet.size(); ++i) {
+        const WrenchMeasurement<3>& measurement = measurements.measurements()[i];
+        EXPECT_EQ(measurement.timestamp(), timestamp);
+        EXPECT_EQ(measurement.frame(), feet[i]);
+        EXPECT_EQ(measurement.child_frame(), feet[i]);
+        ASSERT_TRUE(measurement.force());
+        EXPECT_EQ(*measurement.force(), Eigen::Vector3d(0.0, 0.0, 10.0 * static_cast<double>(i + 1)));
+        EXPECT_FALSE(measurement.torque());
+    }
 }
 
 TEST(ros2_decoder, string_length_includes_null_terminator) {

@@ -44,6 +44,71 @@ SENSORBOX_INLINE void ROS2BytesDecoder::read_to(Eigen::Isometry3d& out) {
     out = Eigen::Isometry3d::TranslationType{t} * q;
 }
 
+SENSORBOX_INLINE void ROS2BytesDecoder::read_to(std::vector<ActuatorMeasurement>& out) {
+    if (msg_type() == "unitree_go/LowState") {
+        ignore<uint8_t>(2);             // head
+        ignore<uint8_t>();              // level_flag
+        ignore<uint8_t>();              // frame_reserve
+        ignore<uint32_t>(2);            // sn
+        ignore<uint32_t>(2);            // version
+        ignore<uint16_t>();             // bandwidth
+        ignore("unitree_go/IMUState");  // imu_state
+        // The motors of the legs, in the order of the message, named as the joints of the manufacturer's models
+        static constexpr auto unitree_go_leg_joint_names = std::to_array<std::string_view>({"FR_hip_joint",
+                "FR_thigh_joint", "FR_calf_joint", "FL_hip_joint", "FL_thigh_joint", "FL_calf_joint", "RR_hip_joint",
+                "RR_thigh_joint", "RR_calf_joint", "RL_hip_joint", "RL_thigh_joint", "RL_calf_joint"});
+        out.resize(unitree_go_leg_joint_names.size());
+        for (std::size_t i = 0; i < unitree_go_leg_joint_names.size(); ++i) {
+            out[i].name() = unitree_go_leg_joint_names[i];
+            out[i].set_actuator_type(ActuatorType::QUASI_DIRECT_DRIVE);
+            ignore<uint8_t>();                            // mode
+            out[i].joint_position() = read<float>();      // q
+            out[i].joint_velocity() = read<float>();      // dq
+            out[i].joint_acceleration() = read<float>();  // ddq
+            out[i].joint_torque() = read<float>();        // tau_est
+            ignore<float>();                              // q_raw
+            ignore<float>();                              // dq_raw
+            ignore<float>();                              // ddq_raw
+            ignore<int8_t>();                             // temperature
+            ignore<uint32_t>();                           // lost
+            ignore<uint32_t>(2);                          // reserve
+        }
+        ignore("unitree_go/MotorState", 20 - unitree_go_leg_joint_names.size());  // motor_state (other motors)
+        ignore("unitree_go/BmsState");                                            // bms_state
+        ignore<int16_t>(4);                                                       // foot_force
+        ignore<int16_t>(4);                                                       // foot_force_est
+        ignore<uint32_t>();                                                       // tick
+        ignore<uint8_t>(40);                                                      // wireless_remote
+        ignore<uint8_t>();                                                        // bit_flag
+        ignore<float>();                                                          // adc_reel
+        ignore<int8_t>();                                                         // temperature_ntc1
+        ignore<int8_t>();                                                         // temperature_ntc2
+        ignore<float>();                                                          // power_v
+        ignore<float>();                                                          // power_a
+        ignore<uint16_t>(4);                                                      // fan_frequency
+        ignore<uint32_t>();                                                       // reserve
+        ignore<uint32_t>();                                                       // crc
+    } else {
+        throw_here("msg_type " + msg_type() + " cannot be converted to std::vector<ActuatorMeasurement>.");
+    }
+}
+
+SENSORBOX_INLINE void ROS2BytesDecoder::read_to(ActuatorMeasurements& out) {
+    if (msg_type() == "unitree_go/LowState") {
+        // No header, so the measurements have the timestamp of out
+        read_to(out.measurements());
+        for (ActuatorMeasurement& measurement : out.measurements()) {
+            measurement.timestamp() = out.timestamp();
+        }
+    } else {
+        throw_here("msg_type " + msg_type() + " cannot be converted to ActuatorMeasurements.");
+    }
+}
+
+SENSORBOX_INLINE void ROS2BytesDecoder::read_to(ContactClassifications&) {
+    throw_here("msg_type " + msg_type() + " cannot be converted to ContactClassifications.");
+}
+
 SENSORBOX_INLINE void ROS2BytesDecoder::read_to(ImuMeasurement<3>& out) {
     if (msg_type() == "sensor_msgs/Imu") {
         decode_internal_to("std_msgs/Header", static_cast<TemporalSpatialMeasurement&>(out));
@@ -53,6 +118,36 @@ SENSORBOX_INLINE void ROS2BytesDecoder::read_to(ImuMeasurement<3>& out) {
         ignore<double>(9);  // angular_velocity_covariance
         decode_internal_to("geometry_msgs/Vector3", out.linear_acceleration());
         ignore<double>(9);  // linear_acceleration_covariance
+    } else if (msg_type() == "unitree_go/IMUState") {
+        ignore<float>(4);                                                                // quaternion
+        out.angular_velocity() = read_matrix<3, 1, float>().template cast<double>();     // gyroscope
+        out.linear_acceleration() = read_matrix<3, 1, float>().template cast<double>();  // accelerometer
+        ignore<float>(3);                                                                // rpy
+        ignore<int8_t>();                                                                // temperature
+    } else if (msg_type() == "unitree_go/LowState") {
+        // No header, so out keeps its timestamp and frame
+        ignore<uint8_t>(2);                              // head
+        ignore<uint8_t>();                               // level_flag
+        ignore<uint8_t>();                               // frame_reserve
+        ignore<uint32_t>(2);                             // sn
+        ignore<uint32_t>(2);                             // version
+        ignore<uint16_t>();                              // bandwidth
+        decode_internal_to("unitree_go/IMUState", out);  // imu_state
+        ignore("unitree_go/MotorState", 20);             // motor_state
+        ignore("unitree_go/BmsState");                   // bms_state
+        ignore<int16_t>(4);                              // foot_force
+        ignore<int16_t>(4);                              // foot_force_est
+        ignore<uint32_t>();                              // tick
+        ignore<uint8_t>(40);                             // wireless_remote
+        ignore<uint8_t>();                               // bit_flag
+        ignore<float>();                                 // adc_reel
+        ignore<int8_t>();                                // temperature_ntc1
+        ignore<int8_t>();                                // temperature_ntc2
+        ignore<float>();                                 // power_v
+        ignore<float>();                                 // power_a
+        ignore<uint16_t>(4);                             // fan_frequency
+        ignore<uint32_t>();                              // reserve
+        ignore<uint32_t>();                              // crc
     } else {
         throw_here("msg_type " + msg_type() + " cannot be converted to ImuMeasurement<3>.");
     }
@@ -166,6 +261,56 @@ SENSORBOX_INLINE void ROS2BytesDecoder::read_to(TemporalSpatialMeasurement& out)
         read_to(out.frame());
     } else {
         throw_here("msg_type " + msg_type() + " cannot be converted to TemporalSpatialMeasurement.");
+    }
+}
+
+SENSORBOX_INLINE void ROS2BytesDecoder::read_to(std::vector<WrenchMeasurement<3>>& out) {
+    if (msg_type() == "unitree_go/LowState") {
+        ignore<uint8_t>(2);                   // head
+        ignore<uint8_t>();                    // level_flag
+        ignore<uint8_t>();                    // frame_reserve
+        ignore<uint32_t>(2);                  // sn
+        ignore<uint32_t>(2);                  // version
+        ignore<uint16_t>();                   // bandwidth
+        ignore("unitree_go/IMUState");        // imu_state
+        ignore("unitree_go/MotorState", 20);  // motor_state
+        ignore("unitree_go/BmsState");        // bms_state
+        // The readings of the foot force sensors, in the order of the message, as the z components of forces at the
+        // feet named as the links of the manufacturer's models. The readings are not calibrated, so are not in N.
+        static constexpr auto foot_names =
+                std::to_array<std::string_view>({"FR_foot", "FL_foot", "RR_foot", "RL_foot"});
+        out.resize(foot_names.size());
+        for (std::size_t i = 0; i < foot_names.size(); ++i) {
+            out[i].frame() = foot_names[i];
+            out[i].child_frame() = foot_names[i];
+            out[i].force() = Eigen::Vector3d{0.0, 0.0, static_cast<double>(read<int16_t>())};  // foot_force
+        }
+        ignore<int16_t>(4);   // foot_force_est
+        ignore<uint32_t>();   // tick
+        ignore<uint8_t>(40);  // wireless_remote
+        ignore<uint8_t>();    // bit_flag
+        ignore<float>();      // adc_reel
+        ignore<int8_t>();     // temperature_ntc1
+        ignore<int8_t>();     // temperature_ntc2
+        ignore<float>();      // power_v
+        ignore<float>();      // power_a
+        ignore<uint16_t>(4);  // fan_frequency
+        ignore<uint32_t>();   // reserve
+        ignore<uint32_t>();   // crc
+    } else {
+        throw_here("msg_type " + msg_type() + " cannot be converted to std::vector<WrenchMeasurement<3>>.");
+    }
+}
+
+SENSORBOX_INLINE void ROS2BytesDecoder::read_to(WrenchMeasurements<3>& out) {
+    if (msg_type() == "unitree_go/LowState") {
+        // No header, so the measurements have the timestamp of out
+        read_to(out.measurements());
+        for (WrenchMeasurement<3>& measurement : out.measurements()) {
+            measurement.timestamp() = out.timestamp();
+        }
+    } else {
+        throw_here("msg_type " + msg_type() + " cannot be converted to WrenchMeasurements<3>.");
     }
 }
 
