@@ -28,6 +28,19 @@ inline auto Imu<D_>::gyroscope() const -> const Gyroscope<D>& {
 }
 
 template<int D_>
+inline bool Imu<D_>::is_saturated(const ImuMeasurement<D>& measurement) const {
+    return accelerometer_.is_saturated(measurement.linear_acceleration()) ||
+           gyroscope_.is_saturated(measurement.angular_velocity());
+}
+
+template<int D_>
+inline auto Imu<D_>::scale_measurement(const ImuMeasurement<D>& measurement) const -> ImuMeasurement<D> {
+    return ImuMeasurement<D>{measurement.timestamp(), measurement.frame(),
+            gyroscope_.scale_measurement(measurement.angular_velocity()),
+            accelerometer_.scale_measurement(measurement.linear_acceleration())};
+}
+
+template<int D_>
 inline ImuMeasurement<D_>::ImuMeasurement()
     : ImuMeasurement(Timestamp{Duration::zero()}, std::string(), AngularVelocity::Zero(), LinearAcceleration::Zero()) {}
 

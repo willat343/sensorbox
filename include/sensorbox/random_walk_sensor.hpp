@@ -3,6 +3,7 @@
 
 #include <Eigen/Core>
 #include <nlohmann/json.hpp>
+#include <optional>
 
 #include "sensorbox/json_loadable.hpp"
 #include "sensorbox/sensor.hpp"
@@ -38,9 +39,11 @@ public:
      * @param noise_density
      * @param bias_noise_density
      * @param initial_noise
+     * @param measurement_range
      */
     explicit RandomWalkSensor(const SensorType type, const double frequency, const double noise_density,
-            const double bias_noise_density, const double initial_noise);
+            const double bias_noise_density, const std::optional<double>& initial_noise = std::nullopt,
+            const std::optional<double>& measurement_range = std::nullopt);
 
     /**
      * @brief Construct an instance of the class from a json according to schema.
@@ -69,11 +72,11 @@ public:
 
     /**
      * @brief Initial noise (in sensor units) at sensor boot: the standard deviation of the bias before any measurement,
-     * e.g. a datasheet's initial bias error.
+     * e.g. a datasheet's initial bias error. Not set if unknown.
      *
-     * @return double
+     * @return const std::optional<double>&
      */
-    double initial_noise() const;
+    const std::optional<double>& initial_noise() const;
 
     /**
      * @brief Get the inverse scaling matrix S^{-1}, used to correct a raw measurement scaled by S.
@@ -81,6 +84,23 @@ public:
      * @return const ScalingMatrix&
      */
     const ScalingMatrix& inverse_scaling_matrix() const;
+
+    /**
+     * @brief Check if a raw measurement is saturated, i.e. if any of its axes reads the measurement range or more in
+     * magnitude. Never saturated if the sensor has no measurement range.
+     *
+     * @param measurement raw (uncorrected) measurement
+     * @return true if saturated
+     */
+    bool is_saturated(const Eigen::Vector<double, DoF>& measurement) const;
+
+    /**
+     * @brief Measurement range (in sensor units) of the raw measurement of each axis, at or beyond which in magnitude
+     * a reading is saturated, e.g. slightly below a datasheet's full scale. Not set if unknown or unlimited.
+     *
+     * @return const std::optional<double>&
+     */
+    const std::optional<double>& measurement_range() const;
 
     /**
      * @brief Noise density (in sensor units * Hz^{-1/2}) of the white measurement noise, as a continuous-time
@@ -126,7 +146,14 @@ public:
      *
      * @param initial_noise_
      */
-    void set_initial_noise(const double initial_noise_);
+    void set_initial_noise(const std::optional<double>& initial_noise_);
+
+    /**
+     * @brief Set the measurement range
+     *
+     * @param measurement_range_
+     */
+    void set_measurement_range(const std::optional<double>& measurement_range_);
 
     /**
      * @brief Set the noise density
@@ -197,7 +224,10 @@ private:
     double bias_noise_density__;
 
     // Initial noise (unspecified units) on sensor boot
-    double initial_noise__;
+    std::optional<double> initial_noise__;
+
+    // Measurement range (unspecified units) of the raw measurement of each axis
+    std::optional<double> measurement_range__;
 
     // Stiffness matrix
     Stiffness stiffness_;

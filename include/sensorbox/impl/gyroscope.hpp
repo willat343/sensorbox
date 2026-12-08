@@ -16,9 +16,9 @@ inline Gyroscope<D_>::Gyroscope(const nlohmann::json& config, const bool validat
 
 template<int D_>
 inline Gyroscope<D_>::Gyroscope(const double frequency_, const double noise_density_, const double bias_noise_density_,
-        const double initial_noise_)
+        const std::optional<double>& initial_noise_, const std::optional<double>& measurement_range_)
     : RandomWalkSensor<math::SODoF<D_>>(SensorType::GYROSCOPE, frequency_, noise_density_, bias_noise_density_,
-              initial_noise_) {}
+              initial_noise_, measurement_range_) {}
 
 }
 

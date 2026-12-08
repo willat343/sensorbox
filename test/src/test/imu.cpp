@@ -32,6 +32,38 @@ TEST(imu, invalid_config_throws) {
     EXPECT_THROW((Imu<3>{config}), std::exception);
 }
 
+TEST(imu, saturation) {
+    const Timestamp timestamp{std::chrono::nanoseconds{1}};
+    const ImuMeasurement<3> large{timestamp, test_string(0), Eigen::Vector3d{0.0, 8.0, 0.0},
+            Eigen::Vector3d{0.0, 0.0, -100.0}};
+    EXPECT_FALSE((Imu<3>{test_imu_config()}).is_saturated(large));
+    nlohmann::json config = test_imu_config();
+    config["accelerometer"]["measurement_range"] = 98.0;
+    EXPECT_TRUE((Imu<3>{config}).is_saturated(large));
+    config["accelerometer"]["measurement_range"] = 101.0;
+    EXPECT_FALSE((Imu<3>{config}).is_saturated(large));
+    config["gyroscope"]["measurement_range"] = 7.8;
+    EXPECT_TRUE((Imu<3>{config}).is_saturated(large));
+    EXPECT_FALSE((Imu<3>{config}).is_saturated(ImuMeasurement<3>{}));
+}
+
+TEST(imu, scale_measurement) {
+    const Timestamp timestamp{std::chrono::nanoseconds{123456789}};
+    const ImuMeasurement<3> measurement{timestamp, test_string(0), test_vector3(1), test_vector3(2)};
+    const ImuMeasurement<3> unscaled = Imu<3>{test_imu_config()}.scale_measurement(measurement);
+    EXPECT_TRUE(unscaled.angular_velocity().isApprox(measurement.angular_velocity()));
+    EXPECT_TRUE(unscaled.linear_acceleration().isApprox(measurement.linear_acceleration()));
+    nlohmann::json config = test_imu_config();
+    config["accelerometer"]["scaling"] = {1.0, 2.0, 4.0};
+    config["gyroscope"]["scaling"] = 0.5;
+    const ImuMeasurement<3> scaled = Imu<3>{config}.scale_measurement(measurement);
+    EXPECT_EQ(scaled.timestamp(), timestamp);
+    EXPECT_EQ(scaled.frame(), test_string(0));
+    EXPECT_TRUE(scaled.angular_velocity().isApprox(2.0 * measurement.angular_velocity()));
+    EXPECT_TRUE(scaled.linear_acceleration().isApprox(
+            Eigen::Vector3d{1.0, 0.5, 0.25}.cwiseProduct(measurement.linear_acceleration())));
+}
+
 TEST(imu_measurement, default_construction) {
     const ImuMeasurement<3> measurement;
     EXPECT_EQ(measurement.timestamp(), Timestamp{ImuMeasurement<3>::Duration::zero()});
