@@ -17,6 +17,9 @@
 namespace sensorbox {
 
 template<int D_>
+class ImuMeasurement;
+
+template<int D_>
 class Imu : public Sensor, public JsonLoadable<ImuSchemaFilepath, sensorbox_schema_loader> {
 public:
     /**
@@ -40,6 +43,24 @@ public:
     const Accelerometer<D>& accelerometer() const;
 
     const Gyroscope<D>& gyroscope() const;
+
+    /**
+     * @brief Check if a raw measurement is saturated, i.e. if its linear acceleration saturates the accelerometer or
+     * its angular velocity saturates the gyroscope (see `RandomWalkSensor::is_saturated()`).
+     *
+     * @param measurement raw (uncorrected) measurement
+     * @return true if either reading is saturated
+     */
+    bool is_saturated(const ImuMeasurement<D>& measurement) const;
+
+    /**
+     * @brief Correct a raw measurement for axis scaling, i.e. correct its linear acceleration with the accelerometer
+     * and its angular velocity with the gyroscope (see `RandomWalkSensor::scale_measurement()`).
+     *
+     * @param measurement raw (uncorrected) measurement
+     * @return ImuMeasurement<D> scaled (corrected) measurement
+     */
+    ImuMeasurement<D> scale_measurement(const ImuMeasurement<D>& measurement) const;
 
 private:
     Accelerometer<D> accelerometer_;
