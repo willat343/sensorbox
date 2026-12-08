@@ -33,6 +33,11 @@
                     "type": "number",
                     "exclusiveMinimum": 0.0
                 },
+                "measurement_range": {
+                    "description": "Raw readings of this magnitude or more on any axis are saturated (units).",
+                    "type": "number",
+                    "exclusiveMinimum": 0.0
+                },
                 "scaling": {
                     "description": "Axis scaling matrix S (scalar or per-axis vector); applies S^-1.",
                     "oneOf": [
@@ -54,8 +59,7 @@
             "required": [
                 "frequency",
                 "noise_density",
-                "bias_noise_density",
-                "initial_noise"
+                "bias_noise_density"
             ]
         }
     ]

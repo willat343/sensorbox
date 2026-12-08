@@ -45,9 +45,11 @@ public:
      * @param noise_density
      * @param bias_noise_density
      * @param initial_noise
+     * @param measurement_range
      */
     explicit Gyroscope(const double frequency, const double noise_density, const double bias_noise_density,
-            const double initial_noise);
+            const std::optional<double>& initial_noise = std::nullopt,
+            const std::optional<double>& measurement_range = std::nullopt);
 };
 
 }
