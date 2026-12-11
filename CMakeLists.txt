@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 project(sensorbox
-    VERSION 0.8.6
+    VERSION 0.9.0
     DESCRIPTION "Sensor Toolbox"
     LANGUAGES CXX
 )
