@@ -14,7 +14,7 @@
 #include <vector>
 
 #include "sensorbox/actuator.hpp"
-#include "sensorbox/contact.hpp"
+#include "sensorbox/classifications.hpp"
 #include "sensorbox/imu.hpp"
 #include "sensorbox/ros1_decoder.hpp"
 #include "sensorbox/ros2_decoder.hpp"
@@ -366,7 +366,7 @@ TEST(ros1_decoder, is_decodable) {
     EXPECT_TRUE((ROS1BytesDecoder::is_decodable<ImuMeasurement<3>>()));
     EXPECT_TRUE((ROS1BytesDecoder::is_decodable<PoseMeasurement<3>>()));
     EXPECT_TRUE((ROS1BytesDecoder::is_decodable<ActuatorMeasurements>()));
-    EXPECT_TRUE(ROS1BytesDecoder::is_decodable<ContactClassifications>());
+    EXPECT_TRUE(ROS1BytesDecoder::is_decodable<BinaryNamedClassifications>());
     EXPECT_TRUE((ROS1BytesDecoder::is_decodable<WrenchMeasurements<3>>()));
     EXPECT_TRUE(ROS1BytesDecoder::is_decodable<TemporalMeasurement>());
     EXPECT_TRUE(ROS1BytesDecoder::is_decodable<std::string>());
@@ -570,9 +570,9 @@ TEST(ros1_decoder, contacts_to_wrench_measurements_and_contact_classifications) 
     std::vector<std::byte> bytes;
     append_ros1_test_contacts(bytes);
     ROS1BytesDecoder decoder{bytes.data(), bytes.size(), "anymal_msgs/Contacts"};
-    const ContactClassifications classifications = decoder.decode<ContactClassifications>();
+    const BinaryNamedClassifications classifications = decoder.decode<BinaryNamedClassifications>();
     EXPECT_TRUE(decoder.is_finished());
-    EXPECT_EQ(classifications.num_contacts(), 2);
+    EXPECT_EQ(classifications.count(true), 2);
 }
 
 TEST(ros1_decoder, timestamp_given_is_not_used_by_a_message_with_a_header) {
@@ -613,7 +613,7 @@ TEST(ros2_decoder, is_decodable_to) {
     EXPECT_TRUE((ROS2BytesDecoder::is_decodable_to<ImuMeasurement<3>>("unitree_go/LowState")));
     EXPECT_TRUE((ROS2BytesDecoder::is_decodable_to<WrenchMeasurements<3>>("unitree_go/LowState")));
     // The ROS 2 decoder does not support the contact msg types
-    EXPECT_FALSE(ROS2BytesDecoder::is_decodable<ContactClassifications>());
+    EXPECT_FALSE(ROS2BytesDecoder::is_decodable<BinaryNamedClassifications>());
 }
 
 TEST(ros2_decoder, low_state_to_actuator_measurements) {

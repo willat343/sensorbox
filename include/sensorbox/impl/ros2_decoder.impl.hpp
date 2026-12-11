@@ -105,8 +105,8 @@ SENSORBOX_INLINE void ROS2BytesDecoder::read_to(ActuatorMeasurements& out) {
     }
 }
 
-SENSORBOX_INLINE void ROS2BytesDecoder::read_to(ContactClassifications&) {
-    throw_here("msg_type " + msg_type() + " cannot be converted to ContactClassifications.");
+SENSORBOX_INLINE void ROS2BytesDecoder::read_to(BinaryNamedClassifications&) {
+    throw_here("msg_type " + msg_type() + " cannot be converted to BinaryNamedClassifications.");
 }
 
 SENSORBOX_INLINE void ROS2BytesDecoder::read_to(ImuMeasurement<3>& out) {

@@ -12,11 +12,11 @@ SENSORBOX_INLINE void from_json(const nlohmann::json& j, SensorType& type) {
     type = SensorType(j.get<std::string>());
 }
 
-SENSORBOX_INLINE void to_json(nlohmann::json& j, const ContactClassifications& contact_classifications) {
+SENSORBOX_INLINE void to_json(nlohmann::json& j, const BinaryNamedClassifications& classifications) {
     j = nlohmann::json::object();
-    j["timestamp"] = cppbox::to_nsec(contact_classifications.timestamp());
+    j["timestamp"] = cppbox::to_nsec(classifications.timestamp());
     j["values"] = nlohmann::json::array();
-    for (const auto& [key, classification] : contact_classifications.classifications()) {
+    for (const auto& [key, classification] : classifications.classifications()) {
         j["values"].push_back({{"key", key}, {"value", classification}});
     }
 }

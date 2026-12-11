@@ -3,7 +3,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "sensorbox/contact.hpp"
+#include "sensorbox/classifications.hpp"
 #include "sensorbox/sensor.hpp"
 #include "sensorbox/wrench.hpp"
 
@@ -11,7 +11,7 @@ namespace sensorbox {
 
 void from_json(const nlohmann::json& j, SensorType& type);
 
-void to_json(nlohmann::json& j, const ContactClassifications& contact_classifications);
+void to_json(nlohmann::json& j, const BinaryNamedClassifications& classifications);
 
 /**
  * @brief Convert wrench measurements to JSON, following the TemporalWrenches2D or TemporalWrenches3D schema: the
