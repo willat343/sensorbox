@@ -12,7 +12,7 @@
 #include <vector>
 
 #include "sensorbox/actuator.hpp"
-#include "sensorbox/contact.hpp"
+#include "sensorbox/classifications.hpp"
 #include "sensorbox/imu.hpp"
 #include "sensorbox/measurement.hpp"
 #include "sensorbox/message_decoder.hpp"
@@ -1003,7 +1003,7 @@ struct ROS1Conversions {
         } else if constexpr (std::same_as<T, ActuatorMeasurements>) {
             return std::to_array<std::string_view>({"anymal_msgs/AnymalState", "any_msgs/ExtendedJointState",
                     "series_elastic_actuator_msgs/SeActuatorReadings"});
-        } else if constexpr (std::same_as<T, ContactClassifications>) {
+        } else if constexpr (std::same_as<T, BinaryNamedClassifications>) {
             return std::to_array<std::string_view>(
                     {"anymal_msgs/AnymalState", "anymal_msgs/Contact[]", "anymal_msgs/Contacts"});
         } else if constexpr (std::same_as<T, ImuMeasurement<3>>) {
@@ -1215,7 +1215,7 @@ public:
 
     void read_to(ActuatorMeasurements& out);
 
-    void read_to(ContactClassifications& out);
+    void read_to(BinaryNamedClassifications& out);
 
     void read_to(ImuMeasurement<3>& out);
 

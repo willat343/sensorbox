@@ -5,7 +5,7 @@ enable_testing()
 add_executable(${PROJECT_NAME}_tests
     src/test.cpp
     src/test/actuator.cpp
-    src/test/contact.cpp
+    src/test/classifications.cpp
     src/test/imu.cpp
     src/test/json_convert.cpp
     src/test/measurement.cpp

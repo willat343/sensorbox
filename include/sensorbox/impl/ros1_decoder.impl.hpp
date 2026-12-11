@@ -135,7 +135,7 @@ SENSORBOX_INLINE void ROS1BytesDecoder::read_to(ActuatorMeasurements& out) {
     }
 }
 
-SENSORBOX_INLINE void ROS1BytesDecoder::read_to(ContactClassifications& out) {
+SENSORBOX_INLINE void ROS1BytesDecoder::read_to(BinaryNamedClassifications& out) {
     if (msg_type() == "anymal_msgs/AnymalState") {
         decode_internal_to("std_msgs/Header", static_cast<TemporalMeasurement&>(out));
         ignore<int8_t>();                       // state
@@ -160,7 +160,7 @@ SENSORBOX_INLINE void ROS1BytesDecoder::read_to(ContactClassifications& out) {
     } else if (msg_type() == "anymal_msgs/Contacts") {
         decode_internal_to("anymal_msgs/Contact[]", out);
     } else {
-        throw_here("msg_type " + msg_type() + " cannot be converted to ContactClassifications.");
+        throw_here("msg_type " + msg_type() + " cannot be converted to BinaryNamedClassifications.");
     }
 }
 

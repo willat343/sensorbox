@@ -27,8 +27,8 @@ TEST(json_convert, from_json_invalid_sensor_type_throws) {
 }
 
 TEST(json_convert, to_json_contact_classifications) {
-    const ContactClassifications::Timestamp timestamp{std::chrono::nanoseconds{123456789}};
-    ContactClassifications classifications{timestamp};
+    const BinaryNamedClassifications::Timestamp timestamp{std::chrono::nanoseconds{123456789}};
+    BinaryNamedClassifications classifications{timestamp};
     classifications.set_classification(test_string(0), true);
     classifications.set_classification(test_string(1), false);
     const nlohmann::json j = classifications;
@@ -51,7 +51,7 @@ TEST(json_convert, to_json_contact_classifications) {
 }
 
 TEST(json_convert, to_json_empty_contact_classifications) {
-    const nlohmann::json j = ContactClassifications{};
+    const nlohmann::json j = BinaryNamedClassifications{};
     EXPECT_EQ(j["timestamp"].get<std::int64_t>(), 0);
     EXPECT_TRUE(j["values"].is_array());
     EXPECT_TRUE(j["values"].empty());

@@ -16,7 +16,7 @@
 #include <vector>
 
 #include "sensorbox/actuator.hpp"
-#include "sensorbox/contact.hpp"
+#include "sensorbox/classifications.hpp"
 #include "sensorbox/imu.hpp"
 #include "sensorbox/measurement.hpp"
 #include "sensorbox/message_decoder.hpp"
@@ -1343,7 +1343,7 @@ public:
 
     void read_to(ActuatorMeasurements& out);
 
-    void read_to(ContactClassifications& out);
+    void read_to(BinaryNamedClassifications& out);
 
     void read_to(ImuMeasurement<3>& out);
 
